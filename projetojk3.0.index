@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nosso Mundo Particular</title>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        :root {
+            --oliva: #556B2F; --marsala: #812E3A; --creme: #FDFBF7; --texto: #2D2D2D; --card-bg: #ffffff;
+        }
+        [data-theme="dark"] {
+            --creme: #1a1a1a; --texto: #f0f0f0; --card-bg: #2d2d2d;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; transition: 0.3s; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Poppins', sans-serif; background-color: var(--creme); color: var(--texto); padding-bottom: 90px; overflow-x: hidden; }
+        
+        /* LOGIN */
+        #login-screen { 
+            position: fixed; inset: 0; background: var(--oliva); z-index: 3000; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; text-align: center; padding: 20px;
+        }
+
+        header { background: var(--oliva); padding: 1.5rem; text-align: center; color: white; position: relative; border-bottom: 4px solid var(--marsala); }
+        #theme-toggle { position: absolute; right: 15px; top: 15px; background: none; border: none; font-size: 1.5rem; cursor: pointer; }
+
+        .container { padding: 1rem; max-width: 600px; margin: auto; }
+        .tab-content { display: none; }
+        .active-content { display: block; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card { background: var(--card-bg); padding: 1.2rem; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin-bottom: 1rem; border-left: 5px solid var(--oliva); }
+        
+        /* JOGUINHO */
+        #game-canvas { background: #fee; border-radius: 10px; width: 100%; height: 250px; position: relative; overflow: hidden; border: 2px solid var(--oliva); cursor: crosshair; }
+        .falling-item { position: absolute; font-size: 25px; pointer-events: none; }
+
+        /* POLAROIDE */
+        .polaroid { background: white; padding: 10px 10px 30px 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); margin-bottom: 20px; color: #333; }
+        .polaroid img { width: 100%; height: 200px; object-fit: cover; border: 1px solid #eee; }
+        .polaroid p { font-family: 'Playfair Display', serif; text-align: center; margin-top: 10px; font-size: 1rem; }
+
+        /* CHATBOT JLINHO */
+        #chat-window { height: 250px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; border-radius: 10px; background: rgba(0,0,0,0.03); display: flex; flex-direction: column; }
+        .msg { margin: 5px 0; padding: 8px 12px; border-radius: 15px; max-width: 85%; font-size: 0.85rem; }
+        .bot-msg { background: var(--oliva); color: white; align-self: flex-start; }
+        .user-msg { background: var(--marsala); color: white; align-self: flex-end; }
+
+        /* NAVEGAÇÃO MOBILE (SCROLL HORIZONTAL) */
+        nav.mobile-nav { 
+            position: fixed; bottom: 0; width: 100%; background: var(--card-bg); 
+            display: flex; overflow-x: auto; padding: 10px 5px; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); z-index: 2000;
+        }
+        .nav-item { min-width: 75px; background: none; border: none; color: #888; font-size: 0.6rem; display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+        .nav-item.active { color: var(--marsala); font-weight: bold; }
+        .nav-item span { margin-top: 4px; }
+
+        input, button, textarea { width: 100%; padding: 12px; margin-top: 8px; border-radius: 8px; border: 1px solid #ddd; font-family: inherit; }
+        button { background: var(--marsala); color: white; border: none; font-weight: bold; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+    <h1 style="font-family: 'Playfair Display'; margin-bottom: 10px;">❤️ Nosso Lugar ❤️</h1>
+    <p style="margin-bottom: 20px;">Oi amor! Digite nossa senha secreta:</p>
+    <input type="password" id="passInput" placeholder="Sua senha..." style="width: 250px; text-align: center;">
+    <button onclick="checkLogin()" style="width: 250px; margin-top: 15px;">Entrar</button>
+</div>
+
+<header>
+    <button id="theme-toggle" onclick="toggleTheme()">🌓</button>
+    <h1 style="font-size: 1.3rem;">Para Minha Namorada</h1>
+</header>
+
+<div class="container" id="main-content" style="display:none;">
+    
+    <!-- HOME / TIMERS -->
+    <div id="home" class="tab-content active-content">
+        <div class="card">
+            <h3>Nosso Início (12/05/2025)</h3>
+            <div id="timer-since" style="color:var(--marsala); font-weight:bold; font-size: 1.1rem;"></div>
+        </div>
+        <div class="card" style="border-left-color: var(--marsala);">
+            <h3>Contagem pro Casamento</h3>
+            <div id="timer-wedding" style="color:var(--oliva); font-weight:bold; font-size: 1.1rem;"></div>
+            <p style="font-size: 0.7rem; margin-top: 5px;">📅 17 de Dezembro de 2027</p>
+        </div>
+    </div>
+
+    <!-- JOGUINHO -->
+    <div id="game" class="tab-content">
+        <h2>Pegue o Amor</h2>
+        <div id="game-canvas" onmousemove="moveBasket(event)" ontouchmove="moveBasketTouch(event)">
+            <div id="basket" style="position:absolute; bottom:10px; left:50%; font-size:30px; transform: translateX(-50%);">🧺</div>
+            <div id="score" style="position:absolute; top:5px; right:10px; font-weight:bold;">Pontos: 0</div>
+        </div>
+        <p style="font-size: 0.8rem; text-align: center; margin-top: 10px;">Arraste a cesta para coletar ❤️ e 🌸!</p>
+    </div>
+
+    <!-- POLAROIDES -->
+    <div id="polaroids" class="tab-content">
+        <h2>Nossas Polaroides</h2>
+        <input type="file" id="filePol" accept="image/*" onchange="addPolaroid(event)">
+        <div id="polaroid-list" style="margin-top:20px;"></div>
+    </div>
+
+    <!-- PIADAS -->
+    <div id="jokes" class="tab-content">
+        <h2>Cantinho do Sorriso</h2>
+        <div class="card"><strong>Engraçada:</strong><p>"Amor, se eu for presa, você paga a fiança?" <br> "Não, eu sento do seu lado e digo: Caramba, que loucura a gente fez!"</p></div>
+        <div class="card"><strong>Fofa:</strong><p>"Você é como o Google. Tudo o que eu procuro, encontro em você."</p></div>
+        <div class="card" style="border-left-color: var(--marsala);"><strong>Picante:</strong><p>"Minha cama está um pouco vazia... acho que falta você pra ocupar o lado esquerdo (e o direito também)."</p></div>
+    </div>
+
+    <!-- JLINHO CHATBOT -->
+    <div id="chatbot" class="tab-content">
+        <h2>Falar com o JLinho</h2>
+        <div id="chat-window">
+            <div class="msg bot-msg">Oi princesa! Sou o JLinho. O que posso fazer por você hoje?</div>
+        </div>
+        <div style="display: flex; gap: 5px;">
+            <input type="text" id="userInput" placeholder="Diga algo...">
+            <button onclick="sendMessage()" style="width: 70px;">Enviar</button>
+        </div>
+    </div>
+
+    <!-- APOIO -->
+    <div id="support" class="tab-content">
+        <h2>Cápsula de Carinho</h2>
+        <div class="card" id="support-msg" style="text-align:center; font-style:italic;">"Clique no botão para receber uma dose de amor."</div>
+        <button onclick="newSupportMsg()">Preciso de apoio</button>
+    </div>
+
+    <!-- DEVOCIONAIS -->
+    <div id="faith" class="tab-content">
+        <h2>Nossa Semana com Deus</h2>
+        <div class="card">
+            <p><strong>Meta da Semana:</strong> Orar juntos pelo nosso futuro lar e por sabedoria no nosso namoro.</p>
+            <p style="margin-top:10px; font-size: 0.9rem; color: var(--oliva);"><em>"O amor é paciente, o amor é bondoso..." (1 Co 13:4)</em></p>
+        </div>
+    </div>
+
+    <!-- FEEDBACK E MENSAGENS -->
+    <div id="feedback" class="tab-content">
+        <h2>Fale Comigo</h2>
+        <textarea id="msgParaEle" placeholder="Mande uma mensagem carinhosa ou picante pra mim..." rows="4"></textarea>
+        <button onclick="alert('Recebido! Já estou ansioso para ler ❤️')">Enviar para o Meu Amor</button>
+        
+        <h3 style="margin-top:20px;">Feedbacks do Site</h3>
+        <textarea placeholder="O que você mudaria no nosso site?" rows="2"></textarea>
+        <button style="background: var(--oliva);">Enviar Sugestão</button>
+    </div>
+
+</div>
+
+<!-- NAV COM SCROLL LATERAL -->
+<nav class="mobile-nav" id="nav-bar" style="display:none;">
+    <button class="nav-item active" onclick="openTab(event, 'home')">🏠<span>Home</span></button>
+    <button class="nav-item" onclick="openTab(event, 'game')">🌸<span>Jogo</span></button>
+    <button class="nav-item" onclick="openTab(event, 'polaroids')">📸<span>Fotos</span></button>
+    <button class="nav-item" onclick="openTab(event, 'jokes')">😄<span>Piadas</span></button>
+    <button class="nav-item" onclick="openTab(event, 'chatbot')">🧸<span>JLinho</span></button>
+    <button class="nav-item" onclick="openTab(event, 'support')">💖<span>Apoio</span></button>
+    <button class="nav-item" onclick="openTab(event, 'faith')">🙏<span>Fé</span></button>
+    <button class="nav-item" onclick="openTab(event, 'feedback')">💌<span>Recados</span></button>
+</nav>
+
+<script>
+    const SENHA_CORRETA = "1234";
+
+    function checkLogin() {
+        if(document.getElementById('passInput').value === SENHA_CORRETA) {
+            document.getElementById('login-screen').style.display = 'none';
+            document.getElementById('main-content').style.display = 'block';
+            document.getElementById('nav-bar').style.display = 'flex';
+            initGame();
+        } else { alert("Senha incorreta, vida!"); }
+    }
+
+    function toggleTheme() {
+        const body = document.body;
+        body.getAttribute('data-theme') === 'dark' ? body.removeAttribute('data-theme') : body.setAttribute('data-theme', 'dark');
+    }
+
+    function openTab(evt, tabName) {
+        let contents = document.getElementsByClassName("tab-content");
+        for (let i = 0; i < contents.length; i++) contents[i].classList.remove("active-content");
+        let navItems = document.getElementsByClassName("nav-item");
+        for (let i = 0; i < navItems.length; i++) navItems[i].classList.remove("active");
+        document.getElementById(tabName).classList.add("active-content");
+        evt.currentTarget.classList.add("active");
+    }
+
+    // Timers
+    setInterval(() => {
+        const now = new Date();
+        const start = new Date('2025-05-12T00:00:00');
+        const wedding = new Date('2027-12-17T00:00:00');
+        
+        function calc(t1, t2) {
+            let diff = Math.abs(t1 - t2);
+            let d = Math.floor(diff / (1000 * 60 * 60 * 24));
+            let h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+            let m = Math.floor((diff / 1000 / 60) % 60);
+            let s = Math.floor((diff / 1000) % 60);
+            return `${d}d ${h}h ${m}m ${s}s`;
+        }
+        document.getElementById('timer-since').innerText = calc(now, start);
+        document.getElementById('timer-wedding').innerText = calc(wedding, now);
+    }, 1000);
+
+    // Joguinho
+    let score = 0;
+    function initGame() {
+        setInterval(() => {
+            if(!document.getElementById('game').classList.contains('active-content')) return;
+            const item = document.createElement('div');
+            item.className = 'falling-item';
+            item.innerHTML = Math.random() > 0.5 ? '❤️' : '🌸';
+            item.style.left = Math.random() * 90 + '%';
+            document.getElementById('game-canvas').appendChild(item);
+            let pos = 0;
+            let fall = setInterval(() => {
+                pos += 2;
+                item.style.top = pos + 'px';
+                if(pos > 220) {
+                    let bX = document.getElementById('basket').offsetLeft;
+                    let iX = item.offsetLeft;
+                    if(Math.abs(bX - iX) < 40) { score++; document.getElementById('score').innerText = `Pontos: ${score}`; }
+                    clearInterval(fall); item.remove();
+                }
+            }, 20);
+        }, 1200);
+    }
+    function moveBasket(e) { 
+        let rect = document.getElementById('game-canvas').getBoundingClientRect();
+        document.getElementById('basket').style.left = (e.clientX - rect.left) + 'px';
+    }
+    function moveBasketTouch(e) {
+        let rect = document.getElementById('game-canvas').getBoundingClientRect();
+        document.getElementById('basket').style.left = (e.touches[0].clientX - rect.left) + 'px';
+    }
+
+    // JLinho Chat
+    function sendMessage() {
+        let inp = document.getElementById('userInput');
+        let win = document.getElementById('chat-window');
+        if(!inp.value) return;
+        win.innerHTML += `<div class="msg user-msg">${inp.value}</div>`;
+        setTimeout(() => {
+            const r = ["Você é meu mundo!", "JLinho te acha maravilhosa!", "Já disse que te amo hoje?", "Tô aqui pra você!", "Que tal um beijo agora?"];
+            win.innerHTML += `<div class="msg bot-msg">${r[Math.floor(Math.random()*r.length)]}</div>`;
+            win.scrollTop = win.scrollHeight;
+        }, 800);
+        inp.value = "";
+    }
+
+    // Polaroides
+    function addPolaroid(e) {
+        const reader = new FileReader();
+        reader.onload = f => {
+            const t = prompt("Escreva uma legenda:");
+            document.getElementById('polaroid-list').innerHTML += `<div class="polaroid"><img src="${f.target.result}"><p>${t || ''}</p></div>`;
+        };
+        reader.readAsDataURL(e.target.files);
+    }
+
+    // Apoio
+    const a = ["Você é única!", "Meu amor por você só cresce.", "Não desista, sou seu fã nº 1.", "Respira, eu tô aqui."];
+    function newSupportMsg() { document.getElementById('support-msg').innerText = a[Math.floor(Math.random()*a.length)]; }
+</script>
+</body>
+</html>
